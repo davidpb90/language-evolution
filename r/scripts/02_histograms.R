@@ -15,8 +15,13 @@ hists <- purrr::pmap(combos, function(corpus, lang) {
     message("skip ", corpus, " ", lang, ": ", n_done, " source files done")
     return(NULL)
   }
+  out <- derived_dir(sprintf("hist_%s_%s.rds", corpus, lang))
+  newest <- max(file.mtime(list.files(folder, pattern = "\\.done$", full.names = TRUE)))
+  if (file.exists(out) && file.mtime(out) > newest) {
+    return(readRDS(out)) # unchanged: keep the file, so later stages' caches stay valid
+  }
   h <- read_histograms(corpus, lang)
-  saveRDS(h, derived_dir(sprintf("hist_%s_%s.rds", corpus, lang)))
+  saveRDS(h, out)
   message("read ", corpus, " ", lang, ": ", nrow(h), " histogram rows")
   h
 })

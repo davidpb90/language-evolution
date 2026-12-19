@@ -112,7 +112,25 @@ from_rda <- coef2015 |>
   ) |>
   dplyr::mutate(source = "2015 result files (FinalData)", .before = 1)
 
-correlations <- dplyr::bind_rows(report_table, from_rda, rerun) |>
+# The report's table is reproduced exactly from the 2015 files once low
+# outliers are dropped (found by search; the cut-offs are not in the code):
+# German alpha < 1.84 (34 years), Russian outside 1.91-2.20 (20 years with a
+# fit), Italian < 1.94 (5 years).
+report_cut <- c(eng = -Inf, ger = 1.84, rus = 1.91, spa = -Inf, fre = -Inf, ita = 1.94)
+report_cut_hi <- c(eng = Inf, ger = Inf, rus = 2.20, spa = Inf, fre = Inf, ita = Inf)
+from_rda_cut <- coef2015 |>
+  dplyr::left_join(types_c15, by = c("lang", "year")) |>
+  dplyr::filter(is.finite(alpha_plus), alpha_plus >= report_cut[lang], alpha_plus <= report_cut_hi[lang]) |>
+  dplyr::summarise(
+    r_types = safe_cor(alpha_plus, types),
+    r_tokens = safe_cor(alpha_plus, tokens),
+    r_kink = safe_cor(alpha_plus, xmin),
+    n_years = dplyr::n(),
+    .by = lang
+  ) |>
+  dplyr::mutate(source = "2015 result files, outliers dropped", .before = 1)
+
+correlations <- dplyr::bind_rows(report_table, from_rda, from_rda_cut, rerun) |>
   dplyr::mutate(language = languages$language[match(lang, languages$lang)], .after = source)
 write_result(correlations, "correlations.csv")
 
@@ -155,3 +173,103 @@ tokens_check <- read_result("types_tokens.csv") |>
     .by = lang
   )
 write_result(tokens_check, "compare_2015_tokens.csv")
+
+# Summary per corpus, filter variant and language: the numbers quoted in the
+# README. "start" and "end" are means over the first and last 20 years.
+edge_mean <- function(year, value, first = TRUE) {
+  ok <- is.finite(value)
+  if (!any(ok)) {
+    return(NA_real_)
+  }
+  y <- year[ok]
+  v <- value[ok]
+  sel <- if (first) y < min(y) + 20 else y > max(y) - 20
+  mean(v[sel])
+}
+summarise_kernel <- function(df) {
+  df |>
+    dplyr::summarise(
+      alpha_start = edge_mean(year, alpha_plus, TRUE),
+      alpha_end = edge_mean(year, alpha_plus, FALSE),
+      alpha_trend_per_century = trend_per_century(year, alpha_plus),
+      kink_rel_median = stats::median(kink_rel, na.rm = TRUE),
+      kernel_types_mean = mean(kernel_types, na.rm = TRUE),
+      kernel_types_median = stats::median(kernel_types, na.rm = TRUE),
+      share_start = edge_mean(year, kernel_token_share, TRUE),
+      share_end = edge_mean(year, kernel_token_share, FALSE),
+      share_trend_per_century = trend_per_century(year, kernel_token_share),
+      .by = c(corpus, variant, lang)
+    )
+}
+summary_kernel <- summarise_kernel(kernel)
+summary_2015 <- coef2015 |>
+  dplyr::mutate(kink_rel = xmin / tokens, kernel_types = NA_real_, kernel_token_share = NA_real_,
+                corpus = "2012", variant = "2015 result files") |>
+  summarise_kernel()
+
+boot <- read_result("bootstrap_alpha_summary.csv")
+if (!is.null(boot)) {
+  summary_kernel <- summary_kernel |>
+    dplyr::left_join(
+      boot |>
+        dplyr::summarise(
+          boot_median_start = edge_mean(year, median, TRUE),
+          boot_median_end = edge_mean(year, median, FALSE),
+          boot_trend_per_century = trend_per_century(year, median),
+          boot_iqr_median = stats::median(q75 - q25),
+          .by = c(corpus, lang)
+        ) |>
+        dplyr::mutate(variant = "report"),
+      by = c("corpus", "variant", "lang")
+    )
+}
+pv <- read_result("kernel_ks_pvalues.csv")
+if (!is.null(pv)) {
+  summary_kernel <- summary_kernel |>
+    dplyr::left_join(
+      pv |>
+        dplyr::summarise(
+          ks_years_tested = dplyr::n(), ks_share_p_ge_0.1 = mean(p_value >= 0.1),
+          .by = c(corpus, lang)
+        ) |>
+        dplyr::mutate(variant = "report"),
+      by = c("corpus", "variant", "lang")
+    )
+}
+write_result(dplyr::bind_rows(summary_kernel, summary_2015) |> dplyr::arrange(corpus, variant, lang),
+             "summary_kernel.csv")
+
+unl <- read_result("unlimited_powerlaw.csv")
+seg <- read_result("unlimited_segmented.csv")
+if (!is.null(unl) && !is.null(seg)) {
+  summary_unl <- unl |>
+    dplyr::summarise(
+      alpha_minus_median = stats::median(alpha_minus, na.rm = TRUE),
+      alpha_minus_q10 = stats::quantile(alpha_minus, 0.1, na.rm = TRUE),
+      alpha_minus_q90 = stats::quantile(alpha_minus, 0.9, na.rm = TRUE),
+      share_xmin_at_floor = mean(xmin <= 55, na.rm = TRUE),
+      years_tested = sum(!is.na(p_value)),
+      share_p_ge_0.1 = mean(p_value[!is.na(p_value)] >= 0.1),
+      .by = c(corpus, lang, method)
+    )
+  summary_seg <- seg |>
+    dplyr::summarise(
+      spread_alpha_minus = max(alpha_minus, na.rm = TRUE) - min(alpha_minus, na.rm = TRUE),
+      spread_alpha_plus = max(alpha_plus, na.rm = TRUE) - min(alpha_plus, na.rm = TRUE),
+      alpha_minus_b20 = alpha_minus[breaks == 20],
+      alpha_plus_b20 = alpha_plus[breaks == 20],
+      n_failed = sum(is.na(alpha_minus)),
+      .by = c(corpus, lang, year)
+    ) |>
+    dplyr::summarise(
+      method = "segmented",
+      alpha_minus_median = stats::median(alpha_minus_b20, na.rm = TRUE),
+      alpha_plus_median = stats::median(alpha_plus_b20, na.rm = TRUE),
+      median_spread_alpha_minus_over_breaks = stats::median(spread_alpha_minus[is.finite(spread_alpha_minus)]),
+      median_spread_alpha_plus_over_breaks = stats::median(spread_alpha_plus[is.finite(spread_alpha_plus)]),
+      share_years_spread_gt_0.1 = mean(spread_alpha_minus > 0.1 | spread_alpha_plus > 0.1, na.rm = TRUE),
+      .by = c(corpus, lang)
+    )
+  write_result(dplyr::bind_rows(summary_unl, summary_seg) |> dplyr::arrange(corpus, lang, method),
+               "summary_unlimited.csv")
+}

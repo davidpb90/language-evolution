@@ -221,4 +221,16 @@ files as committed in 2016.
 17. *Years.* Every fit uses columns `2:209`, the years 1800-2007; the 2012
     release goes to 2008. The re-run uses 1800-2008 for 2012 and 1800-2019 for
     2020, and restricts correlations to 1800-2007 when comparing with 2015.
+18. *The correlation table was computed on cleaned series.* The report's
+    Table 1 correlations (tokens and kink) are reproduced to three decimals from
+    `coefPow*.Rda` with `ccf(..., lag 0)` as in `ZipfYears.R` lines 415-427,
+    over 1800-2007, but only after dropping outlying years for three languages:
+    German alpha+ < 1.84 (34 of 208 years), Russian outside 1.91-2.20, Italian
+    < 1.94 (5 years). English, Spanish and French use every year. The cut-offs
+    were found by search; they are not in the committed code. With every year
+    kept, German r(alpha+, tokens) is -0.53 instead of 0.605 and Russian 0.28
+    instead of 0.706 (`results/correlations.csv`). The type correlations need
+    type counts, which the files do not hold; with the type counts of the
+    `code2015` re-run they also match the report (Spanish 0.490, Italian 0.708).
+
 
