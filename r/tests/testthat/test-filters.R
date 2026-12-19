@@ -1,16 +1,22 @@
 test_that("report filter keeps letters and marks only, in any script", {
-  words <- c("the", "The", "café", "naïve", "дом", "кафе́", "Straße",
-             "can't", "well-known", "word_NOUN", "x1", "U.S.", "wow!", "%", "")
+  words <- c(
+    "the", "The", "café", "naïve", "дом", "кафе́", "Straße",
+    "can't", "well-known", "word_NOUN", "x1", "U.S.", "wow!", "%", ""
+  )
   expect_equal(
     is_report_word(words),
-    c(TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
-      FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE)
+    c(
+      TRUE, TRUE, TRUE, TRUE, TRUE, TRUE, TRUE,
+      FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE
+    )
   )
 })
 
 test_that("code2015 filter drops only digits, !, _ and .", {
-  words <- c("the", "дом", "can't", "well-known", "%", "word_NOUN", "x1",
-             "U.S.", "wow!")
+  words <- c(
+    "the", "дом", "can't", "well-known", "%", "word_NOUN", "x1",
+    "U.S.", "wow!"
+  )
   expect_equal(
     is_code2015_word(words),
     c(TRUE, TRUE, TRUE, TRUE, TRUE, FALSE, FALSE, FALSE, FALSE)

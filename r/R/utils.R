@@ -16,8 +16,10 @@ n_cores <- function() as.integer(Sys.getenv("LANGEVO_CORES", "8"))
 write_run_info <- function(stage, params = list()) {
   path <- results_dir("run.json")
   info <- if (file.exists(path)) jsonlite::read_json(path) else list()
-  pkgs <- c("dplyr", "tidyr", "readr", "purrr", "stringr", "tibble", "ggplot2",
-            "poweRlaw", "segmented", "testthat", "jsonlite", "svglite")
+  pkgs <- c(
+    "dplyr", "tidyr", "readr", "purrr", "stringr", "tibble", "ggplot2",
+    "poweRlaw", "segmented", "testthat", "jsonlite", "svglite"
+  )
   info$r_version <- R.version.string
   info$packages <- as.list(vapply(pkgs, function(p) {
     if (requireNamespace(p, quietly = TRUE)) as.character(utils::packageVersion(p)) else NA_character_
@@ -32,4 +34,3 @@ write_result <- function(df, name) {
   readr::write_csv(df, results_dir(name), na = "")
   invisible(df)
 }
-
