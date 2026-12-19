@@ -76,3 +76,10 @@ test_that("bootstrap p-value is high for a true power law, low otherwise", {
   fy <- fit_powerlaw(y, max_candidates = Inf)
   expect_lt(pl_bootstrap_p(y, fit = fy, n_sims = 40, max_candidates = 40)$p, 0.1)
 })
+
+test_that("bootstrap p-value works when the body has a single value", {
+  set.seed(8)
+  x <- c(rep(50, 30), rpldis_exact(500, alpha = 2.2, xmin = 51))
+  fit <- fit_powerlaw(x, xmin = 51)
+  expect_no_error(pl_bootstrap_p(x, fit = fit, n_sims = 3, max_candidates = 20))
+})

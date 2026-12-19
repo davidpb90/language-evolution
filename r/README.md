@@ -1,0 +1,224 @@
+# Zipf's coefficient and the kernel lexicon: a 2026 re-run in R
+
+This folder re-implements the analysis of the 2015 report
+*The evolution of Zipf's coefficient and the kernel lexicon in six European
+languages* (`../Report/SummaryProject.pdf`) as a modern R project, and runs it
+on two releases of the Google Books 1-grams:
+
+- **2012 release** (`20120701`, years 1800-2008): the data the report used.
+  This is a replication, compared with the report and with the 2015 result
+  files in `../FinalData/`.
+- **2020 release** (`20200217`, years 1800-2019): an extension.
+
+The 2015 scripts (`../Analysis/`, `../OriginalData/Scripts/`) are kept as
+they were. The method here follows the **report**; where the 2015 scripts did
+something else, that is listed under
+[Differences from the 2015 scripts](#differences-from-the-2015-scripts), and
+the stage-1 filter is run in both forms so the effect can be measured.
+
+<!-- RESULTS -->
+
+## Layout
+
+```
+r/
+  R/                 functions (filters, power-law fitting, bootstrap, analysis, plots)
+  scripts/           stages, numbered in the order they run
+  tests/testthat/    unit tests
+  results/           tidy CSVs, run.json and figures (PNG + SVG, light + dark)
+  renv.lock          package versions
+```
+
+| Stage | Script | What it does |
+|---|---|---|
+| 1 | `scripts/01_stream_ngrams.sh` (+ `ngram_histogram.pl`) | Streams each source file (`curl \| gzip -dc \| perl`) and keeps only per-year count histograms, for both filter variants. Resumable, at most 3 streams. |
+| 2 | `scripts/02_histograms.R` | Sums the per-file histograms; types and tokens per year. |
+| 3 | `scripts/03_kernel.R` | Power-law fit with xmin selection per year: alpha+, the kink, kernel size and token share. |
+| 4 | `scripts/04_ks_pvalues.R` | Clauset et al. KS bootstrap p-values for the kernel fit (every 10th year). |
+| 5 | `scripts/05_bootstrap.R` | 100 samples of 10^6 tokens per year, fit on the top 2000 words. |
+| 6 | `scripts/06_unlimited.R` | The three unlimited-lexicon approaches, and the segmented fit's sensitivity to the number of breaks. |
+| 7 | `scripts/07_compare_2015.R` | Reads `../FinalData/*.Rda`, the report's table, and compares. |
+| 8 | `scripts/08_figures.R` | All figures. |
+
+## Running it
+
+R 4.4 with [renv](https://rstudio.github.io/renv/):
+
+```sh
+cd r
+Rscript -e 'renv::restore()'
+scripts/01_stream_ngrams.sh 2012 eng ger rus spa fre ita   # hours; network bound
+scripts/01_stream_ngrams.sh 2020 eng ger rus spa fre ita
+for s in 02_histograms 03_kernel 04_ks_pvalues 05_bootstrap 06_unlimited 07_compare_2015 08_figures; do
+  Rscript scripts/$s.R
+done
+Rscript tests/testthat.R
+```
+
+Aggregated data go to `$LANGEVO_DATA` (default `~/data/language-evolution`),
+outside the repository. No raw n-gram file is ever written to disk. Parallel
+stages use `$LANGEVO_CORES` workers (default 8). Every random step has a fixed
+seed; versions and parameters are recorded in `results/run.json`.
+
+## Method
+
+**Filter** (two variants, computed in the same pass):
+
+- `report`: as the report describes it. A word may contain only Unicode
+  letters and combining marks (`\p{L}\p{M}`: accents, Cyrillic and so on); a
+  (word, year) entry counts when it occurs at least 50 times that year. Case is
+  kept ("The" and "the" are separate types), as in 2015.
+- `code2015`: what `ZipfScript.sh` did: drop words matching `[0-9!_.]`, keep an
+  entry when it appears in more than 50 *books* (volume count), use the match
+  count, and read only the source files `a`-`z`.
+
+Part-of-speech-tagged entries (`word_NOUN`) are removed by both variants.
+
+**Kernel fit.** For each year, a discrete power law
+P(f) proportional to f^-alpha for f >= xmin is fitted by maximum likelihood,
+with xmin chosen to minimise the Kolmogorov-Smirnov distance (Clauset,
+Shalizi & Newman 2009). alpha is alpha+, xmin is the kink, and the kernel
+lexicon is every word with count >= xmin. The fit works on the count
+histogram (value, multiplicity) instead of one entry per word, which makes it
+fast enough for every year; the Hurwitz zeta normalisation uses
+Euler-Maclaurin summation. xmin is searched on a log-spaced grid of 300
+distinct counts, then exhaustively between the grid neighbours of the best
+point. The tests check this against `poweRlaw::displ` and against an
+exhaustive search.
+
+**Goodness of fit.** The semi-parametric KS bootstrap of Clauset et al.
+(section 4.1), repeating the full xmin search on each synthetic data set.
+It is expensive, so it runs on every 10th year with 50 simulations (p to the
+nearest 0.02).
+
+**Size effects.** Pearson correlation of alpha+ with types, tokens and xmin
+(in tokens) over the years, per language. Then the bootstrap: per year, 100
+samples of 1,000,000 tokens drawn with replacement in proportion to word
+counts (Walker alias sampling via `sample.int`), and the power-law fit on the
+2000 most frequent words of each sample.
+
+**Unlimited lexicon.** (1) power-law fit to the words below the kernel; (2)
+power-law fit to the words with relative frequency below 1e-5; (3) segmented
+regression (Muggeo 2003, package `segmented`, one break) of the log density
+on log count, from a histogram with equal-width bins in log count, repeated for
+10 to 100 bins.
+
+## Differences from the 2015 scripts
+
+Each item was checked against the 2015 source. Line numbers refer to the
+files as committed in 2016.
+
+**Data preparation (`OriginalData/Scripts/ZipfScript.sh`)**
+
+1. *Threshold on books, not occurrences* (line 11). `awk ... if($4>50)` tests
+   the fourth column of the 2012 format `ngram year match_count
+   volume_count`, which is the number of **books** the word appears in that
+   year. The report says a word is dropped for a year when its **count** is
+   below 50. The match count (`$3`) is what goes into the table. The test is
+   also `> 50` rather than `>= 50`.
+2. *Narrow symbol filter* (line 11). The regular expression `[0-9\!_\.]` only
+   removes words containing a digit, `!`, `_` or `.`. Apostrophes, hyphens,
+   commas, `%`, quotes and other symbols stay, although the report says
+   words with "symbols different from letters and accents" are removed.
+   Part-of-speech-tagged entries (`word_NOUN`) do go, because of the `_`.
+   Nothing is lower-cased, so "The" and "the" are separate types (the re-run
+   keeps this in both variants).
+3. *Only the files a-z* (line 11). The loop reads
+   `googlebooks-<lang>-all-1gram-20120701-<letter>` for `a`...`z` only. The
+   release also has `0`-`9`, `other`, `pos` and `punctuation`. Accented initials
+   (é, ü, Cyrillic) are filed under a Latin letter, so they were read, but
+   `other` (for example French words starting with œ, such as *œuvre*, *œil*)
+   and `punctuation` were not. The `code2015` variant of the re-run
+   reproduces this by summing only the `a`-`z` histograms.
+4. *File names do not match* (lines 11 and 17). The first step writes
+   `ALLger_<letter>`, the second reads `ALL_*`; the files must have been renamed
+   by hand between the steps (the script was edited per language; it says
+   so in line 5).
+5. *Header and rows have different lengths* (line 17). The header lists the
+   years 1800-2011 (`y<2012`), the rows 1800-2009 (`y<2010`), so the header has
+   two more fields. `read.csv` (`Analysis/Main.R` lines 21-26) then pads every
+   row: columns `X1800`...`X2009` are right, `X2010` holds the word's total,
+   and `X2011` and `total` are `NA`. The analysis only used columns `2:209`
+   (1800-2007), so the fits are not affected, but 2008 and 2009 were never
+   analysed and the `total` column is unusable.
+6. *The word is used as a printf format* (line 17: `printf w","`). A word
+   containing `%` (kept by the filter, item 2) is misprinted or makes awk
+   stop with an error.
+
+**Fitting (`Analysis/Main.R`, `Analysis/SegmentedAndPowerLaw.R`, `Analysis/ZipfYears.R`)**
+
+7. *The most frequent word is left out, in the scripts* (`Main.R` line 539
+   and `ZipfYears.R` lines 359-385: `calculateCoefPow(..., init = 2, ...)`).
+   `calculateCoefPow` ranks the words and keeps ranks `init` to `end`, so as
+   written the top word ("the", "de", ...) is dropped from the fit and from
+   the token total. The stored `coefPow*.Rda` were not made that way: their
+   token row equals the re-run's `code2015` token total exactly, year by
+   year (see `results/compare_2015_tokens.csv`), so they include every word.
+   Neither the sign convention (`Main.R` returns `-alpha`, the files store
+   `+alpha`) nor the number of rows (five, against six in
+   `SegmentedAndPowerLaw.R`) matches a committed function, so the files come
+   from a version of `calculateCoefPow` that is not in the repository.
+8. *igraph's `power.law.fit(implementation = "plfit")`* (`Main.R` lines 65,
+   107; `SegmentedAndPowerLaw.R` line 58). Word counts are integers, so plfit
+   fitted a **discrete** power law, with xmin chosen by the KS distance, as the
+   report says. `test` and `test2` are `KS.stat` and `KS.p`. The `KS.p` of
+   that igraph version was not the Clauset et al. bootstrap p-value: igraph
+   0.10.0 (2022) stopped computing it automatically because the estimate did
+   not follow the 2009 paper, and R igraph 2.0.0 dropped `KS.p`. The p-values
+   stored in `coefPow*.Rda` (median 0.63-0.96 per language; below 0.1 in no
+   year except 17% of German years) should not be read as goodness of fit. `SegmentedAndPowerLaw.R`
+   line 60 also fits the normalised frequencies (`m1`), which plfit treats as
+   continuous; that value is not used in the report.
+9. *Labels in `Main.R` can be shuffled* (`Main.R` lines 28-29 vs 539-548). The
+   data list is ordered eng, ger, rus, spa, fre, ita, but the results are
+   named ger, spa, fre, ita, eng, rus, as in `SegmentedAndPowerLaw.R` line 81.
+   Run top to bottom, `coefs$eng` would hold German. The `.Rda` files are
+   saved per language, so they were made another way.
+10. *`total` is the KS statistic* (`Main.R` line 541). `calculateCoefPow`
+    returns `c(-alpha, total, KS.stat, KS.p, xmin)`, and `total` takes row 3.
+11. *Kernel size* (`Main.R` lines 730-762). `findKerLim` counts words with
+    `count > xmin` (strictly greater; the fitted tail starts at `>= xmin`) and
+    its first output is the share of **types** in the kernel, not of tokens.
+    `kerRus` is computed from `dataSpa` (line 748), which is defined three
+    lines later, so the Russian kernel size is not Russian.
+12. *Cleaning before plotting* (`Main.R` lines 246-256, 556, 792, 858-863).
+    The report says some "pathological data were removed". In the code this
+    is: Russian 1800-1824 set to `NA` (`coefs$rus[1:25]`), and fixed
+    clipping bounds per language on the segmented and bootstrap results,
+    German kernel sizes above 5000 dropped.
+13. *Bootstrap: top 5000 words and a regression, not top 2000 and MLE*
+    (`BootstrapKernel.R` lines 54-104, `Main.R` lines 303-357). The committed
+    code keeps the 5000 most frequent words and fits a line to a 30-bin
+    histogram of log frequencies; it sorts the bin counts and the bin
+    midpoints **separately** (lines 71-72) before regressing log midpoint on
+    log count, so the slope estimates 1/(alpha - 1) (Zipf's zeta, about 1),
+    not alpha+. The report describes an MLE fit to the top 2000 words, and the
+    stored `Boots*.Rda` agree with the report: each sample has nine values
+    (alpha 1.91-2.41, KS statistic, KS p, xmin of 48-483 tokens, four
+    `NA`, sample size 10^6), which is what an igraph fit returns, not the
+    regression. The code that produced the `.Rda` files is not in the
+    repository.
+14. *Bootstrap sampler off by one* (`bootstrapData`, `Main.R` lines 184-209).
+    `findInterval(floor(runif(n, 1, total)), cumsum(counts), all.inside =
+    TRUE)` gives word i the probability of word i + 1; the first word gets
+    the first two words' share and the last word is never drawn. Because only
+    the multiset of counts matters for the fit and the table is in awk hash
+    order, the effect is negligible. The re-run draws with `sample.int(...,
+    prob = counts)`.
+15. *Missing early years.* The Italian bootstrap starts in 1802
+    (`BootstrapKernel.R` line 120: `data_ita[4:209]`; `Main.R` lines 832-840
+    drop a few more early Italian years) and `Main.R` lines 824-829 pad Russian
+    1800-1817 with `NA`. In the stored files, `BootsRusian.Rda` starts in
+    1830, `BootsItalian.Rda` in 1802, and `coefPowRus.Rda` has no fit for 15
+    of the years 1800-1816 (too little data).
+16. *Segmented regression* (`SegmentedAndPowerLaw.R` lines 85-131, `Main.R`
+    lines 135-180). Two versions: `hist(log(freq), breaks = 20)` with the same
+    separate sorting as item 13 and the axes swapped (log frequency regressed
+    on log count), dropping the last two points, start value `psi = 7`; and
+    `hist(counts, breaks = 1e6)` (linear bins) restricted to counts above
+    1000, `psi = 15`. The report's remark that the result depends on the
+    number of breaks is reproduced in `results/unlimited_segmented.csv`.
+17. *Years.* Every fit uses columns `2:209`, the years 1800-2007; the 2012
+    release goes to 2008. The re-run uses 1800-2008 for 2012 and 1800-2019 for
+    2020, and restricts correlations to 1800-2007 when comparing with 2015.
+

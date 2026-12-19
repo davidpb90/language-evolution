@@ -162,7 +162,7 @@ pl_bootstrap_p <- function(x, n = NULL, fit, n_sims = 50L, ...) {
     n_tail <- stats::rbinom(1, n_total, fit$n_tail / n_total)
     tail_x <- rpldis_exact(n_tail, fit$alpha, fit$xmin)
     body_x <- if (nrow(body) > 0) {
-      sample(body$x, n_total - n_tail, replace = TRUE, prob = body$n)
+      body$x[sample.int(nrow(body), n_total - n_tail, replace = TRUE, prob = body$n)]
     } else {
       numeric(0)
     }

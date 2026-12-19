@@ -19,6 +19,13 @@ data_dir <- function() {
 #' brief, but there are no 2009 rows), the 2020 release in 2019.
 corpus_years <- list(`2012` = 1800:2008, `2020` = 1800:2019)
 
+#' Number of source files per release: 2012 has 0-9, a-z, other, pos and
+#' punctuation per language; 2020 is split into shards.
+source_files_expected <- function(corpus, lang) {
+  shards_2020 <- c(eng = 24, fre = 6, ger = 8, ita = 2, rus = 2, spa = 3)
+  if (corpus == "2012") 39L else unname(shards_2020[[lang]])
+}
+
 #' Source files that enter a filter variant.
 #'
 #' The 2015 shell loop (ZipfScript.sh line 11) only read the files a-z, so the
