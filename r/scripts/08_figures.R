@@ -290,4 +290,4 @@ save_figure(function(mode) {
     theme_lang(mode, base_size = 13)
 }, "compare_alpha_plus", height = 8)
 
-write_run_info("08_figures", list(formats = c("png (200 dpi)", "svg"), variants = c("light", "dark")))
+write_run_info("08_figures", list(formats = c("png (150 dpi, 2x for a ~525 px column)", "svg"), variants = c("light", "dark")))
