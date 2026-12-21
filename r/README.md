@@ -16,7 +16,126 @@ something else, that is listed under
 [Differences from the 2015 scripts](#differences-from-the-2015-scripts), and
 the stage-1 filter is run in both forms so the effect can be measured.
 
-<!-- RESULTS -->
+## Results
+
+**Status.** The 2012 replication is complete except for the unlimited
+lexicon (stage 6), which is being re-run with a bounded search. The 2020
+results will be added to this branch. Numbers below are for the 2012 release,
+`report` filter unless stated otherwise. Figures are in `results/figures/`
+(`*_2012_{light,dark}.{png,svg}`); every number comes from a CSV in
+`results/`.
+
+### What replicates
+
+- **The 2015 data preparation is reproduced exactly.** With the
+  `code2015` filter, the token total per year equals the one stored in
+  `FinalData/coefPow*.Rda` in every year for German, Spanish, French and
+  Italian, and in 199 of 208 years for English (the rest differ by under
+  1e-7). Russian does not match: the 2015 totals are about 60% of the re-run's,
+  and no subset of the `a`-`z` files reproduces them
+  (`results/compare_2015_tokens.csv`). The 2015 Russian table was evidently
+  built from different input; the cause is unknown.
+- **The fits match the 2015 files closely.** Year by year, the `code2015`
+  alpha+ correlates with the stored 2015 value at r = 0.96-0.99 for Spanish
+  and Italian (`results/compare_2015_agreement.csv`). English 2000 gets the
+  same kink as in 2015 (count 686,789).
+- **The report's correlation table is reproduced exactly** from the 2015
+  files, but only after dropping outlying German, Russian and Italian years
+  (difference 18 below).
+- **alpha+ rises.** Change in alpha+ from the first to the last 20 years
+  (linear trend per century in brackets): English 2.03 to 2.15 (+0.063),
+  Russian 2.09 to 2.18 (+0.066), Italian 1.99 to 2.07 (+0.039), Spanish 2.06
+  to 2.12 (+0.036), French 2.04 to 2.06 (+0.022; it peaks around 1940 and
+  falls back, the late reversal the report describes). English and Russian
+  are flat until about 1900-1920 and then rise, as in the report. German is
+  ill-behaved: between about 1880 and 1985 many years jump to alpha+ about 1.78
+  with a much lower kink, so its overall trend is negative (-0.11 per
+  century). The report removed these years.
+- **The size-controlled bootstrap keeps the trends.** Median alpha+ of 100
+  samples of 10^6 tokens (top 2000 words) rises in every language: English
+  2.04 to 2.14, Russian 2.09 to 2.19, Italian 2.01 to 2.08, Spanish 2.07 to
+  2.12, French 2.04 to 2.08, and German 2.01 to 2.09. The German jumps
+  disappear, as the report says. Box widths (interquartile range) are about
+  0.01.
+- **The kink sits at relative frequency 3-6e-5** (median per language:
+  English 5.1e-5, Spanish 5.8e-5, French 4.8e-5, German 3.9e-5, Italian
+  3.9e-5, Russian 3.0e-5): the order of 1e-5 that the report gives, below
+  the 1e-4 of Petersen et al. (2012).
+- **The kernel has a roughly constant size of about 2000-4000 types**
+  (median: Spanish 1717, English 2096, French 2132, German 2640, Italian
+  2694, Russian 4070). Means are pulled up by the German jump years.
+- **The kernel's share of tokens falls**, roughly linearly: English 0.81 to
+  0.68, Russian 0.97 to 0.57, Italian 0.86 to 0.69, Spanish 0.80 to 0.70,
+  French 0.79 to 0.74. German is again the exception (0.82 to 0.81).
+
+### Size effects: correlation of alpha+ with types, tokens and the kink
+
+`results/correlations.csv`, years 1800-2007, all years kept:
+
+| Language | Report: size, r(types, tokens, kink) | 2015 files (all years) | Re-run, `code2015` | Re-run, `report` |
+|---|---|---|---|---|
+| English | 1958; .850 .745 .767 | .850 .745 .767 | 2109; .712 .632 .703 | 2104; .718 .633 .705 |
+| German | 2230; .612 .605 .753 | -.505 -.534 .572 | 8079; -.407 -.415 .549 | 17919; -.450 -.420 .572 |
+| Russian | 2528; .762 .706 .711 | .289 .282 .327 | 3975; .785 .755 .744 | 4532; .889 .874 .866 |
+| Spanish | 1695; .490 .377 .537 | .490 .377 .537 | 1752; .489 .382 .516 | 1881; .468 .382 .530 |
+| French | 2218; .225 .112 .260 | .225 .112 .260 | 2251; .232 .117 .296 | 2146; .288 .108 .292 |
+| Italian | 2685; .708 .648 .724 | .678 .606 .668 | 2750; .694 .622 .676 | 2906; .662 .588 .679 |
+
+(Size = mean kernel types. The 2015-files column uses the `code2015`
+re-run's type counts, since the files hold none.) The pattern of the report
+holds: strong correlations for English, Russian and Italian, about 0.5 for
+Spanish, weak for French. German correlates negatively unless the jump
+years are removed.
+
+### Goodness of fit
+
+KS bootstrap p-values (50 simulations, every 10th year;
+`results/kernel_ks_pvalues.csv`): the kernel power law is plausible
+(p >= 0.1) in 21 of 22 tested years for Russian, 19 for Italian, 17 for
+Spanish, 16 for French, 11 for German and 7 for English. English, with the
+most data, is rejected in most years, which is common for power laws on
+very large samples. The 2015 p-values were not of this kind (difference 8).
+
+### The xmin floor (a deviation from the report)
+
+The report's method lets the KS distance choose xmin anywhere. With the
+`report` filter, the words below the kernel (the unlimited lexicon, counts
+from 50 up) are themselves close to a power law (alpha about 1.6), and there
+are hundreds of thousands of them, so their KS distance can be smaller than
+the kernel's. The free search then puts xmin at the bottom of the data and
+calls the whole vocabulary the kernel. The re-run therefore searches the
+kernel's xmin only above relative frequency 1e-6, an order of magnitude
+below the kink the report found. The free fit is kept in the `*_free`
+columns of `results/kernel_fits.csv`. Years in which the free search fell
+below the floor (`results/kernel_floor_years_affected.csv`), 2012 release,
+out of 209:
+
+| Language | `report` filter | `code2015` filter |
+|---|---|---|
+| English | 77 | 32 |
+| German | 118 | 10 |
+| French | 5 | 0 |
+| Spanish | 1 | 0 |
+| Italian | 0 | 0 |
+| Russian | 0 | 0 |
+
+So the `code2015` filter (books > 50, which removes many rare words) largely
+but not entirely avoids the problem: its free search never reaches the bottom
+of the data, but for English and German it still lands inside the body in
+some years. The 2015 files have no such years, so plfit's search of the time
+must also have behaved differently (for example in how candidate xmin values
+are chosen); this could not be checked without that igraph version. How
+much the results depend on the floor (1e-6, 3e-6, 1e-5) is in
+`results/kernel_floor_sensitivity.csv`.
+
+The floor-sensitivity table is still being computed (stage 3b).
+
+### Not yet in this branch
+
+- Unlimited lexicon (stage 6: the two power-law attempts and the segmented
+  regression's sensitivity to the number of breaks).
+- All 2020 results.
+
 
 ## Layout
 
