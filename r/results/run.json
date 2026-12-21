@@ -479,7 +479,7 @@
       "kernel": "words with count >= xmin"
     },
     "07_compare_2015": {
-      "finished": "2026-12-21T20:43:44+0100",
+      "finished": "2026-12-21T21:40:25+0100",
       "years_compared": "1800-2007 (the 2015 scripts used columns 2:209 = 1800-2007)"
     },
     "04_ks_pvalues": {
@@ -500,30 +500,41 @@
       "seed": "100 * year + language index + corpus year"
     },
     "06_unlimited": {
-      "finished": "2026-12-20T03:41:13+0100",
+      "finished": "2026-12-21T21:40:30+0100",
       "approaches": [
         "power law below the kernel",
         "power law below relative frequency 1e-5",
         "segmented regression on log-binned density"
       ],
-      "ks_p_values": "every 10th year, 50 simulations",
+      "xmin_search": "grid of 100 counts, zooming local search of 50",
+      "ks_p_values": "every 20th year, 20 simulations",
+      "time_limits_seconds": {
+        "fit": 120,
+        "p_value": 900
+      },
       "segmented_breaks": [
         10,
         15,
         20,
-        25,
         30,
-        40,
         50,
-        75,
         100
       ],
-      "seed": "100 * year + language index + corpus year"
+      "seed": "100 * year + language index + corpus year (+7 for below_kernel)"
     },
     "08_figures": {
-      "finished": "2026-12-21T20:44:31+0100",
-      "formats": ["png (150 dpi, 2x for a ~525 px column)", "svg"],
+      "finished": "2026-12-21T21:41:31+0100",
+      "formats": ["png (140 dpi, 2x for a ~490 px column)", "svg"],
       "variants": ["light", "dark"]
+    },
+    "03b_floor_sensitivity": {
+      "finished": "2026-12-21T21:31:00+0100",
+      "floors": [
+        1e-06,
+        3e-06,
+        1e-05
+      ],
+      "variant": "report"
     }
   }
 }

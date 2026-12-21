@@ -18,9 +18,8 @@ the stage-1 filter is run in both forms so the effect can be measured.
 
 ## Results
 
-**Status.** The 2012 replication is complete except for the unlimited
-lexicon (stage 6), which is being re-run with a bounded search. The 2020
-results will be added to this branch. Numbers below are for the 2012 release,
+**Status.** The 2012 replication is complete. The 2020 results will be
+added to this branch. Numbers below are for the 2012 release,
 `report` filter unless stated otherwise. Figures are in `results/figures/`
 (`*_2012_{light,dark}.{png,svg}`); every number comes from a CSV in
 `results/`.
@@ -119,23 +118,69 @@ out of 209:
 | Italian | 0 | 0 |
 | Russian | 0 | 0 |
 
-So the `code2015` filter (books > 50, which removes many rare words) largely
-but not entirely avoids the problem: its free search never reaches the bottom
-of the data, but for English and German it still lands inside the body in
-some years. The 2015 files have no such years, so plfit's search of the time
-must also have behaved differently (for example in how candidate xmin values
-are chosen); this could not be checked without that igraph version. How
-much the results depend on the floor (1e-6, 3e-6, 1e-5) is in
-`results/kernel_floor_sensitivity.csv`.
+**Does `code2015` also jump to the bottom?** No: with the `code2015` filter
+(more than 50 *books*, which removes many rare words) the free search never
+reaches the bottom of the data (count 60 or less) in any language, while
+with the `report` filter it does in 77 English, 30 German, 22 Russian, 5
+French and 1 Spanish years (the Russian ones are early years with so few
+tokens that the floor itself lies below 50, so they are not affected). That
+largely explains why the 2015 fits needed no floor. Not entirely: the
+`code2015` re-run still lands inside the body, below the floor, in 32
+English and 10 German years, and the 2015 files have no such years, so
+plfit's search of the time must also have behaved differently (for example
+in which candidate xmin values it tried); this cannot be checked without
+that igraph version.
 
-The floor-sensitivity table is still being computed (stage 3b).
+**Robustness to the floor value** (`results/kernel_floor_sensitivity.csv`,
+stage 3b; alpha+ of the first and last 20 years and the linear trend per
+century):
+
+| Language | floor 1e-6 | floor 3e-6 | floor 1e-5 |
+|---|---|---|---|
+| English | 2.03 to 2.15, +0.063 | 2.03 to 2.15, +0.067 | 2.03 to 2.15, +0.067 |
+| Russian | 2.09 to 2.18, +0.067 | 2.09 to 2.18, +0.066 | 2.09 to 2.18, +0.066 |
+| Italian | 1.99 to 2.07, +0.039 | 1.99 to 2.07, +0.039 | 1.99 to 2.07, +0.039 |
+| Spanish | 2.06 to 2.12, +0.036 | 2.06 to 2.12, +0.035 | 2.06 to 2.12, +0.036 |
+| French | 2.04 to 2.06, +0.022 | 2.04 to 2.06, +0.022 | 2.04 to 2.06, +0.022 |
+| German | 2.01 to 1.93, -0.106 (39 years at the floor) | 2.01 to 2.08, +0.014 (7) | 2.01 to 2.08, +0.026 (0) |
+
+For five languages the floor value makes no difference. For German it does:
+the "jump years" with alpha+ about 1.78 are fits sitting on a 1e-6 floor,
+and with a floor of 1e-5 German rises like the others (+0.026 per century),
+in line with the report and with the bootstrap. The main tables keep the
+1e-6 floor, so the German row in them should be read with this in mind.
+
+### The unlimited lexicon
+
+Stage 6 (`results/unlimited_powerlaw.csv`, `results/unlimited_segmented.csv`,
+`results/summary_unlimited.csv`), 2012 release:
+
+- **Neither power-law attempt is plausible.** Fitting a discrete power law
+  to the words below the kernel, or to the words with relative frequency
+  below 1e-5, gives KS bootstrap p < 0.1 in every tested year and language
+  (every 20th year, 20 simulations). In 95-100% of years xmin goes to the
+  bottom of the data, and alpha- varies widely between years for German,
+  Russian, Italian and Spanish (10-90% range up to 1.7-3.2 for Russian).
+  Median alpha-: below the kernel, English 1.59, French 1.65, Spanish 1.72,
+  Italian 1.80, German 1.92, Russian 1.97; below 1e-5, about the same for
+  German and 0.05-0.18 higher for the others.
+  This matches the report's conclusion that the unlimited lexicon is not a
+  clean power law.
+- **Segmented regression** on a log-binned density gives a stable alpha-
+  (median: English 1.52, French 1.56, Spanish 1.58, Italian 1.65, German
+  1.72, Russian 1.75), below the 2 of the "two regimes" picture, and an
+  upper slope near 2 (1.95-2.08).
+- **The number of breaks matters, as the report says, but mostly for the
+  upper slope.** Across 10 to 100 bins the median per-year spread of alpha-
+  is 0.01-0.05 (Russian 0.09), while the spread of the upper
+  slope is 0.04-0.08 for English, French, German and Italian and about 0.7-1.0
+  for Spanish and Russian. The share of years where some choice of bins
+  moves a slope by more than 0.1 is 0% (French), 6% (English), 26-29%
+  (Italian, German), 64% (Spanish) and 69% (Russian).
 
 ### Not yet in this branch
 
-- Unlimited lexicon (stage 6: the two power-law attempts and the segmented
-  regression's sensitivity to the number of breaks).
-- All 2020 results.
-
+- All 2020 results (running).
 
 ## Layout
 
@@ -153,6 +198,7 @@ r/
 | 1 | `scripts/01_stream_ngrams.sh` (+ `ngram_histogram.pl`) | Streams each source file (`curl \| gzip -dc \| perl`) and keeps only per-year count histograms, for both filter variants. Resumable, at most 3 streams. |
 | 2 | `scripts/02_histograms.R` | Sums the per-file histograms; types and tokens per year. |
 | 3 | `scripts/03_kernel.R` | Power-law fit with xmin selection per year: alpha+, the kink, kernel size and token share. |
+| 3b | `scripts/03b_floor_sensitivity.R` | Refits the kernel with xmin floors of 1e-6, 3e-6 and 1e-5 of the tokens. |
 | 4 | `scripts/04_ks_pvalues.R` | Clauset et al. KS bootstrap p-values for the kernel fit (every 10th year). |
 | 5 | `scripts/05_bootstrap.R` | 100 samples of 10^6 tokens per year, fit on the top 2000 words. |
 | 6 | `scripts/06_unlimited.R` | The three unlimited-lexicon approaches, and the segmented fit's sensitivity to the number of breaks. |
@@ -168,7 +214,7 @@ cd r
 Rscript -e 'renv::restore()'
 scripts/01_stream_ngrams.sh 2012 eng ger rus spa fre ita   # hours; network bound
 scripts/01_stream_ngrams.sh 2020 eng ger rus spa fre ita
-for s in 02_histograms 03_kernel 04_ks_pvalues 05_bootstrap 06_unlimited 07_compare_2015 08_figures; do
+for s in 02_histograms 03_kernel 03b_floor_sensitivity 04_ks_pvalues 05_bootstrap 06_unlimited 07_compare_2015 08_figures; do
   Rscript scripts/$s.R
 done
 Rscript tests/testthat.R
@@ -176,7 +222,7 @@ Rscript tests/testthat.R
 
 Aggregated data go to `$LANGEVO_DATA` (default `~/data/language-evolution`),
 outside the repository. No raw n-gram file is ever written to disk. Parallel
-stages use `$LANGEVO_CORES` workers (default 8). Every random step has a fixed
+stages use `$LANGEVO_CORES` workers (default 10). Every random step has a fixed
 seed; versions and parameters are recorded in `results/run.json`.
 
 ## Method
@@ -207,8 +253,12 @@ exhaustive search.
 
 **Goodness of fit.** The semi-parametric KS bootstrap of Clauset et al.
 (section 4.1), repeating the full xmin search on each synthetic data set.
-It is expensive, so it runs on every 10th year with 50 simulations (p to the
-nearest 0.02).
+It is expensive, so it is bounded to finish in under 2 hours per corpus: it
+runs on every 10th year (plus the last) with 50 simulations (p to the
+nearest 0.02), split into chunks of 10 simulations run in parallel, and the
+xmin search inside each simulation uses a grid of 100 counts, a zooming
+local search of at most 50 points and the same 1e-6 floor. The settings are
+recorded in `results/run.json`.
 
 **Size effects.** Pearson correlation of alpha+ with types, tokens and xmin
 (in tokens) over the years, per language. Then the bootstrap: per year, 100
@@ -220,7 +270,12 @@ counts (Walker alias sampling via `sample.int`), and the power-law fit on the
 power-law fit to the words with relative frequency below 1e-5; (3) segmented
 regression (Muggeo 2003, package `segmented`, one break) of the log density
 on log count, from a histogram with equal-width bins in log count, repeated for
-10 to 100 bins.
+10, 15, 20, 30, 50 and 100 bins. Stage 6 is bounded to about an hour per
+corpus: the two power-law fits use a grid of 100 xmin candidates with a
+zooming local search of 50 and a 120-second limit per fit; their KS p-values
+use 20 simulations on every 20th year, run as separate parallel jobs with a
+900-second limit each. A fit or p-value that hits its limit is recorded as
+`NA` with `timed_out` / `p_timed_out` set (none did for 2012).
 
 ## Differences from the 2015 scripts
 
@@ -336,7 +391,9 @@ files as committed in 2016.
     on log count), dropping the last two points, start value `psi = 7`; and
     `hist(counts, breaks = 1e6)` (linear bins) restricted to counts above
     1000, `psi = 15`. The report's remark that the result depends on the
-    number of breaks is reproduced in `results/unlimited_segmented.csv`.
+    number of breaks is reproduced in `results/unlimited_segmented.csv`, with
+log-spaced bins instead: alpha- is stable, the upper slope is not (see
+[The unlimited lexicon](#the-unlimited-lexicon)).
 17. *Years.* Every fit uses columns `2:209`, the years 1800-2007; the 2012
     release goes to 2008. The re-run uses 1800-2008 for 2012 and 1800-2019 for
     2020, and restricts correlations to 1800-2007 when comparing with 2015.
