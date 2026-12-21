@@ -15,7 +15,7 @@ safe_cor <- function(x, y) {
 }
 
 #' Number of worker processes for parallel::mclapply.
-n_cores <- function() as.integer(Sys.getenv("LANGEVO_CORES", "8"))
+n_cores <- function() as.integer(Sys.getenv("LANGEVO_CORES", "10"))
 
 #' Record a stage's parameters, package versions and timing in
 #' results/run.json (merged with what earlier stages wrote).
@@ -47,11 +47,15 @@ write_result <- function(df, name) {
 #' Histogram files (one per corpus and language) written by stage 2.
 hist_files <- function() {
   f <- list.files(derived_dir(), pattern = "^hist_\\d{4}_[a-z]{3}\\.rds$", full.names = TRUE)
-  tibble::tibble(
+  out <- tibble::tibble(
     path = f,
     corpus = sub("^hist_(\\d{4})_.*$", "\\1", basename(f)),
     lang = sub("^hist_\\d{4}_([a-z]{3})\\.rds$", "\\1", basename(f))
   )
+  # LANGEVO_CORPORA="2012" restricts a run to some corpora
+  only <- Sys.getenv("LANGEVO_CORPORA")
+  if (nzchar(only)) out <- dplyr::filter(out, .data$corpus %in% strsplit(only, ",")[[1]])
+  out
 }
 
 #' Compute a stage's result for one corpus and language, or reuse the cached

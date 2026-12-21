@@ -64,7 +64,7 @@ for (corpus_id in unique(kernel$corpus)) {
           colour = ink$text, size = 3.8
         ) +
         annotate("text",
-          x = min(d$mid), y = max(d$density), hjust = 0, vjust = 1,
+          x = min(d$mid), y = min(d$density), hjust = 0, vjust = 0,
           label = sprintf("unlimited lexicon\nsegmented slope %.2f", seg20$alpha_minus),
           colour = ink$text, size = 3.8
         ) +

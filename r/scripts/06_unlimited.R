@@ -34,7 +34,7 @@ one_year <- function(g, k) {
       )
       pl_bootstrap_p(g$count[keep], g$n_words[keep],
         fit = fit,
-        n_sims = n_sims, max_candidates = 100L
+        n_sims = n_sims, max_candidates = 100L, max_local = 50L
       )$p
     })
   }
@@ -69,6 +69,6 @@ write_run_info("06_unlimited", list(
     "power law below the kernel", "power law below relative frequency 1e-5",
     "segmented regression on log-binned density"
   ),
-  ks_p_values = sprintf("every 10th year, %d simulations", n_sims),
+  ks_p_values = sprintf("every 10th year, %d simulations, xmin grid of 100 with a zooming local search of 50", n_sims),
   segmented_breaks = break_grid, seed = "100 * year + language index + corpus year"
 ))
