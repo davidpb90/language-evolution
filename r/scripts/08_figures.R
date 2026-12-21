@@ -202,7 +202,7 @@ for (corpus_id in unique(kernel$corpus)) {
         coord_cartesian(ylim = c(1, 4)) +
         labs(
           title = "Attempts at the unlimited-lexicon exponent α−",
-          subtitle = paste0(sub, "\nKS bootstrap p-values on every 10th year"),
+          subtitle = paste0(sub, "\nKS bootstrap p-values (20 simulations) on every 20th year"),
           x = NULL, y = "α− (clipped to 1-4)", caption = caption_rerun
         ) +
         theme_lang(mode, base_size = 12)
@@ -290,4 +290,4 @@ save_figure(function(mode) {
     theme_lang(mode, base_size = 13)
 }, "compare_alpha_plus", height = 8)
 
-write_run_info("08_figures", list(formats = c("png (150 dpi, 2x for a ~525 px column)", "svg"), variants = c("light", "dark")))
+write_run_info("08_figures", list(formats = c("png (140 dpi, 2x for a ~490 px column)", "svg"), variants = c("light", "dark")))

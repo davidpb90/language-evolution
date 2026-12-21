@@ -67,9 +67,10 @@ save_figure <- function(make, name, width = 7, height = 5.5) {
   for (mode in c("light", "dark")) {
     p <- make(mode)
     stem <- file.path(dir, sprintf("%s_%s", name, mode))
-    # 2x: 150 dpi, so a 7 in figure is 1050 px wide, sharp in a ~525 px column
+    # 2x: 140 dpi, so a 7 in figure is 980 px wide, sharp in a ~490 px column
     ggplot2::ggsave(paste0(stem, ".png"), p,
-      width = width, height = height, dpi = 150, bg = theme_inks[[mode]]$bg
+      width = width, height = height, dpi = 140, bg = theme_inks[[mode]]$bg,
+      device = grDevices::png, type = "cairo" # about half the size of quartz
     )
     ggplot2::ggsave(paste0(stem, ".svg"), p, width = width, height = height, device = svglite::svglite)
   }
