@@ -155,8 +155,10 @@ rpldis_exact <- function(k, alpha, xmin) {
   # continuous approximation as the starting bracket (Clauset et al. eq. D.6)
   approx <- (xmin - 0.5) * target^(-1 / (alpha - 1)) + 0.5
   lo <- rep(xmin, k) # surv(lo) >= target always
-  hi <- pmax(xmin + 1, ceiling(2 * approx + 10))
-  while (any(bad <- surv(hi) >= target)) hi[bad] <- hi[bad] * 2
+  # cap the bracket so that alpha close to 1 cannot make it infinite
+  x_cap <- 1e15
+  hi <- pmin(x_cap, pmax(xmin + 1, ceiling(2 * approx + 10)))
+  while (any(bad <- surv(hi) >= target & hi < x_cap)) hi[bad] <- pmin(x_cap, hi[bad] * 2)
   while (any(open <- hi - lo > 1)) {
     mid <- floor((lo[open] + hi[open]) / 2)
     ok <- surv(mid) >= target[open]

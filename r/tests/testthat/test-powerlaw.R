@@ -92,3 +92,9 @@ test_that("zooming local search agrees with the exhaustive local search", {
   expect_equal(zoom$alpha, full$alpha, tolerance = 0.01)
   expect_equal(zoom$ks, full$ks, tolerance = 0.1)
 })
+
+test_that("the sampler terminates for an exponent close to 1", {
+  set.seed(13)
+  x <- rpldis_exact(100, alpha = 1.0001, xmin = 50)
+  expect_true(all(is.finite(x)) && all(x >= 50))
+})

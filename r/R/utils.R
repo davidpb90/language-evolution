@@ -55,6 +55,9 @@ hist_files <- function() {
   # LANGEVO_CORPORA="2012" restricts a run to some corpora
   only <- Sys.getenv("LANGEVO_CORPORA")
   if (nzchar(only)) out <- dplyr::filter(out, .data$corpus %in% strsplit(only, ",")[[1]])
+  # LANGEVO_LANGS="eng,ger" restricts a run to some languages
+  langs <- Sys.getenv("LANGEVO_LANGS")
+  if (nzchar(langs)) out <- dplyr::filter(out, .data$lang %in% strsplit(langs, ",")[[1]])
   out
 }
 
@@ -93,4 +96,12 @@ mc_map <- function(x, f) {
     stop(sum(bad), " of ", length(out), " jobs failed; first error: ", out[[which(bad)[1]]])
   }
   out
+}
+
+#' Evaluate `expr`, returning `default` if it takes longer than `seconds`
+#' (elapsed) or fails.
+with_time_limit <- function(expr, seconds, default = NULL) {
+  setTimeLimit(elapsed = seconds, transient = TRUE)
+  on.exit(setTimeLimit(elapsed = Inf), add = TRUE)
+  tryCatch(expr, error = function(e) default)
 }
