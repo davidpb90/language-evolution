@@ -83,3 +83,12 @@ test_that("bootstrap p-value works when the body has a single value", {
   fit <- fit_powerlaw(x, xmin = 51)
   expect_no_error(pl_bootstrap_p(x, fit = fit, n_sims = 3, max_candidates = 20))
 })
+
+test_that("zooming local search agrees with the exhaustive local search", {
+  set.seed(9)
+  x <- c(rpldis_exact(2e4, alpha = 2.1, xmin = 300), sample(50:299, 3e4, TRUE))
+  zoom <- fit_powerlaw(x, max_candidates = 30, max_local = 20)
+  full <- fit_powerlaw(x, max_candidates = 30)
+  expect_equal(zoom$alpha, full$alpha, tolerance = 0.01)
+  expect_equal(zoom$ks, full$ks, tolerance = 0.1)
+})

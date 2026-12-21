@@ -61,6 +61,7 @@ xmin_candidates <- function(xs, max_candidates) {
     return(xs)
   }
   idx <- unique(round(exp(seq(0, log(length(xs)), length.out = max_candidates))))
+  idx <- idx[idx >= 1 & idx <= length(xs)]
   xs[idx]
 }
 
@@ -71,11 +72,16 @@ xmin_candidates <- function(xs, max_candidates) {
 #' @param min_tail smallest number of distinct values allowed in the tail
 #' @param max_candidates grid size before local refinement (Inf = exhaustive)
 #' @param n_refine number of best grid points whose neighbourhoods are
-#'   searched exhaustively
+#'   searched again
+#' @param max_local largest neighbourhood searched exhaustively; wider ones
+#'   are searched with a zooming sub-grid of this many points (Inf =
+#'   exhaustive, the default)
 #' @param xmin fix xmin instead of searching for it
+#' @param xmin_floor only search xmin among values >= xmin_floor
 #' @return one-row tibble: xmin, alpha, ks, n_tail, n_total, loglik
 fit_powerlaw <- function(x, n = NULL, min_tail = 10L, max_candidates = 300L,
-                         n_refine = 5L, xmin = NULL) {
+                         n_refine = 5L, max_local = Inf, xmin = NULL,
+                         xmin_floor = 1) {
   h <- as_value_hist(x, n)
   stopifnot(all(h$x >= 1), all(h$x == round(h$x)))
   # suffix sums over the distinct values, so each candidate costs O(1) for alpha
@@ -94,19 +100,33 @@ fit_powerlaw <- function(x, n = NULL, min_tail = 10L, max_candidates = 300L,
     res <- fit_at(i_best)
   } else {
     last <- max(1L, nrow(h) - min_tail + 1L)
-    xs_idx <- seq_len(last)
+    first <- min(last, which(h$x >= xmin_floor)[1], na.rm = TRUE)
+    xs_idx <- seq(first, last)
     grid <- xmin_candidates(xs_idx, max_candidates)
     fits <- vapply(grid, fit_at, numeric(4))
     best <- which.min(fits["ks", ])
     if (length(grid) < length(xs_idx)) {
-      # refine exhaustively around the `n_refine` best grid points
+      # refine around the `n_refine` best grid points: every value between
+      # their grid neighbours, or, when that is more than `max_local` values,
+      # a zooming sub-grid of `max_local` points
       top <- order(fits["ks", ])[seq_len(min(n_refine, length(grid)))]
-      local <- unique(unlist(lapply(top, function(b) {
-        seq(grid[max(1, b - 1)], grid[min(length(grid), b + 1)])
-      })))
-      local <- setdiff(local, grid)
-      if (length(local) > 0) {
-        fits <- cbind(fits, vapply(local, fit_at, numeric(4)))
+      for (b in top) {
+        lo <- grid[max(1, b - 1)]
+        hi <- grid[min(length(grid), b + 1)]
+        repeat {
+          cand <- if (hi - lo + 1 <= max_local) {
+            seq(lo, hi)
+          } else {
+            unique(round(seq(lo, hi, length.out = max_local)))
+          }
+          new <- setdiff(cand, fits["i", ])
+          if (length(new) > 0) fits <- cbind(fits, vapply(new, fit_at, numeric(4)))
+          if (hi - lo + 1 <= max_local) break
+          ks_c <- fits["ks", match(cand, fits["i", ])]
+          j <- which.min(ks_c)
+          lo <- cand[max(1, j - 1)]
+          hi <- cand[min(length(cand), j + 1)]
+        }
       }
       best <- which.min(fits["ks", ])
     }

@@ -5,11 +5,29 @@
 #' The power-law fit with xmin selection gives alpha_plus and the kink (xmin,
 #' in tokens). The kernel lexicon is every word with count >= xmin.
 #'
+#' Two searches are run. The free search considers every count as xmin, as
+#' Clauset et al. describe. With hundreds of thousands of rare words the
+#' unlimited lexicon is itself close to a power law (alpha about 1.6), and its
+#' KS distance can be smaller than the kernel's, so the free search sometimes
+#' lands at the bottom of the data and misses the kink. The kernel search
+#' therefore only considers xmin >= `kernel_floor` x tokens (relative
+#' frequency 1e-6, a decade below the kink the report found); the free
+#' result is kept in the `*_free` columns.
+#'
 #' @param count,n_words the year's histogram
 #' @return one-row tibble
-kernel_year <- function(count, n_words, max_candidates = 300L) {
-  fit <- fit_powerlaw(count, n_words, max_candidates = max_candidates)
+kernel_year <- function(count, n_words, max_candidates = 300L,
+                        kernel_floor = 1e-6) {
   tokens <- sum(count * n_words)
+  free <- fit_powerlaw(count, n_words, max_candidates = max_candidates)
+  fit <- if (free$xmin >= kernel_floor * tokens) {
+    free
+  } else {
+    fit_powerlaw(count, n_words,
+      max_candidates = max_candidates,
+      xmin_floor = kernel_floor * tokens
+    )
+  }
   in_kernel <- count >= fit$xmin
   tibble::tibble(
     types = sum(n_words),
@@ -19,7 +37,10 @@ kernel_year <- function(count, n_words, max_candidates = 300L) {
     kink_rel = fit$xmin / tokens,
     ks = fit$ks,
     kernel_types = sum(n_words[in_kernel]),
-    kernel_token_share = sum((count * n_words)[in_kernel]) / tokens
+    kernel_token_share = sum((count * n_words)[in_kernel]) / tokens,
+    alpha_free = free$alpha,
+    xmin_free = free$xmin,
+    ks_free = free$ks
   )
 }
 
