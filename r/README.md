@@ -18,11 +18,12 @@ the stage-1 filter is run in both forms so the effect can be measured.
 
 ## Results
 
-**Status.** The 2012 replication is complete. The 2020 results will be
-added to this branch. Numbers below are for the 2012 release,
-`report` filter unless stated otherwise. Figures are in `results/figures/`
-(`*_2012_{light,dark}.{png,svg}`); every number comes from a CSV in
-`results/`.
+**Status.** Both releases are complete. Numbers below are for the 2012
+release, `report` filter, unless stated otherwise; the 2020 release has
+[its own section](#the-2020-release-an-extension). Figures are in
+`results/figures/` (`*_{2012,2020}_{light,dark}.png`, with SVGs except for
+the two dense point plots `bootstrap_alpha` and `alpha_minus`); every
+number comes from a CSV in `results/`.
 
 ### What replicates
 
@@ -178,9 +179,48 @@ Stage 6 (`results/unlimited_powerlaw.csv`, `results/unlimited_segmented.csv`,
   moves a slope by more than 0.1 is 0% (French), 6% (English), 26-29%
   (Italian, German), 64% (Spanish) and 69% (Russian).
 
-### Not yet in this branch
+### The 2020 release (an extension)
 
-- All 2020 results (running).
+The same pipeline on the 2020 release (1800-2019, `report` filter unless
+stated otherwise; all CSVs have a `corpus` column). The 2020 release is a
+larger, re-scanned corpus with different book selection, so its values are
+not expected to equal the 2012 ones year by year; `compare_alpha_plus`
+plots 2012, 2020 and the 2015 files together.
+
+- **alpha+ rises in five languages, as in 2012.** First to last 20 years
+  (trend per century): English 2.03 to 2.13 (+0.089), Italian 1.99 to 2.06
+  (+0.042), Spanish 2.05 to 2.10 (+0.040), Russian 2.12 to 2.14 (+0.034),
+  French 2.03 to 2.04 (+0.016). German again falls at the 1e-6 floor (2.00
+  to 1.89, -0.090, 38 years sitting on the floor) but rises with a floor of
+  3e-6 or 1e-5 (+0.008, +0.014). For the other five languages the floor
+  value changes the trend by at most 0.002.
+- **The size-controlled bootstrap rises in all six languages:** English 2.03
+  to 2.13, Italian 2.00 to 2.07, Spanish 2.05 to 2.10, Russian 2.12 to 2.15,
+  French 2.04 to 2.06, German 2.02 to 2.03.
+- **The kink and kernel size are close to 2012:** median kink 3-7e-5
+  (English 6.7e-5, Spanish 5.3e-5, French 4.1e-5, Italian 3.7e-5, Russian
+  3.6e-5, German 3.1e-5); median kernel 1661 (English) to 3229 (Russian)
+  types.
+- **The kernel's token share falls** in five languages: English 0.79 to
+  0.69, Russian 0.96 to 0.61, Italian 0.79 to 0.70, Spanish 0.77 to 0.70,
+  French 0.78 to 0.75. German rises (0.77 to 0.83), again with the floor
+  caveat.
+- **The power law fits the kernel more often than in 2012:** p >= 0.1 in 23
+  of 23 tested years for Italian, 21 for French and Russian, 19 for English,
+  18 for Spanish and 14 for German (English: 7 of 22 in 2012).
+- **The free xmin search falls to the bottom of the data more often**
+  (`kernel_floor_years_affected.csv`, out of 220 years, `report` filter):
+  English 137, French 131, Spanish 20, German 9, Russian 25 (early years,
+  not affected), Italian 0. The floor matters more for this release.
+- **Correlations with corpus size are weaker than in 2012**: r(alpha+,
+  types) is 0.77 for English, 0.58 Italian, 0.56 Russian, 0.56 Spanish, 0.11
+  French and -0.32 German, and French correlates negatively with tokens
+  (-0.22). So in the 2020 release the rise of alpha+ is even less a simple
+  function of corpus growth.
+- **The unlimited lexicon is again not a power law** (p < 0.1 in every
+  tested year). Segmented regression gives alpha- 1.54 (English) to 1.74
+  (Russian), within 0.05 of 2012, with the same sensitivity of the upper
+  slope to the number of bins for Russian.
 
 ## Layout
 

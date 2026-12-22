@@ -472,18 +472,18 @@
       }
     },
     "03_kernel": {
-      "finished": "2026-12-20T16:55:36+0100",
+      "finished": "2026-12-22T03:45:02+0100",
       "method": "discrete power-law MLE, xmin by minimum KS distance (Clauset et al. 2009)",
       "xmin_search": "log-spaced grid of 300 distinct values, then exhaustive between the grid neighbours of the 5 best",
       "min_tail_distinct_values": 10,
       "kernel": "words with count >= xmin"
     },
     "07_compare_2015": {
-      "finished": "2026-12-21T21:40:25+0100",
+      "finished": "2026-12-22T03:45:20+0100",
       "years_compared": "1800-2007 (the 2015 scripts used columns 2:209 = 1800-2007)"
     },
     "04_ks_pvalues": {
-      "finished": "2026-12-20T17:22:10+0100",
+      "finished": "2026-12-22T03:45:09+0100",
       "years": "every 10th year and the last year",
       "n_sims": 50,
       "parallel": "10 workers, chunks of 10 simulations",
@@ -492,7 +492,7 @@
       "variant": "report"
     },
     "05_bootstrap": {
-      "finished": "2026-12-20T19:53:55+0100",
+      "finished": "2026-12-22T03:45:13+0100",
       "n_boot": 100,
       "n_tokens": 1000000,
       "top_n": 2000,
@@ -500,7 +500,7 @@
       "seed": "100 * year + language index + corpus year"
     },
     "06_unlimited": {
-      "finished": "2026-12-21T21:40:30+0100",
+      "finished": "2026-12-22T03:45:16+0100",
       "approaches": [
         "power law below the kernel",
         "power law below relative frequency 1e-5",
@@ -523,12 +523,12 @@
       "seed": "100 * year + language index + corpus year (+7 for below_kernel)"
     },
     "08_figures": {
-      "finished": "2026-12-21T21:41:31+0100",
+      "finished": "2026-12-22T03:46:20+0100",
       "formats": ["png (140 dpi, 2x for a ~490 px column)", "svg"],
       "variants": ["light", "dark"]
     },
     "03b_floor_sensitivity": {
-      "finished": "2026-12-21T21:31:00+0100",
+      "finished": "2026-12-22T03:45:06+0100",
       "floors": [
         1e-06,
         3e-06,

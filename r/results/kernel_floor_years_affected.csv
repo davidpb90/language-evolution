@@ -11,3 +11,15 @@ corpus,variant,lang,n_years,free_below_floor,free_at_bottom
 2012,report,rus,209,0,22
 2012,code2015,spa,209,0,0
 2012,report,spa,209,1,1
+2020,code2015,eng,220,105,0
+2020,report,eng,220,183,137
+2020,code2015,fre,220,0,0
+2020,report,fre,220,131,131
+2020,code2015,ger,220,91,0
+2020,report,ger,220,139,9
+2020,code2015,ita,220,0,0
+2020,report,ita,220,0,0
+2020,code2015,rus,220,0,0
+2020,report,rus,220,0,25
+2020,code2015,spa,220,0,0
+2020,report,spa,220,20,20

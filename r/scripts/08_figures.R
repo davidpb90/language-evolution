@@ -170,7 +170,7 @@ for (corpus_id in unique(kernel$corpus)) {
           caption = caption_rerun
         ) +
         theme_lang(mode, base_size = 14)
-    }, stem("bootstrap_alpha"), height = 7.5)
+    }, stem("bootstrap_alpha"), height = 7.5, svg = FALSE)
   }
 
   # --- Unlimited lexicon: the two power-law attempts ------------------------
@@ -206,7 +206,7 @@ for (corpus_id in unique(kernel$corpus)) {
           x = NULL, y = "α− (clipped to 1-4)", caption = caption_rerun
         ) +
         theme_lang(mode, base_size = 12)
-    }, stem("alpha_minus"), height = 9)
+    }, stem("alpha_minus"), height = 9, svg = FALSE)
   }
 
   # --- Segmented regression and the number of breaks -----------------------

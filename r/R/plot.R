@@ -61,7 +61,9 @@ with_language <- function(df) {
 #'
 #' @param make function(mode) returning a ggplot
 #' @param name file stem inside results/figures
-save_figure <- function(make, name, width = 7, height = 5.5) {
+#' @param svg also write an SVG; off for dense point plots, whose SVGs are
+#'   several times larger than the PNG
+save_figure <- function(make, name, width = 7, height = 5.5, svg = TRUE) {
   dir <- results_dir("figures")
   dir.create(dir, showWarnings = FALSE, recursive = TRUE)
   for (mode in c("light", "dark")) {
@@ -72,7 +74,9 @@ save_figure <- function(make, name, width = 7, height = 5.5) {
       width = width, height = height, dpi = 140, bg = theme_inks[[mode]]$bg,
       device = grDevices::png, type = "cairo" # about half the size of quartz
     )
-    ggplot2::ggsave(paste0(stem, ".svg"), p, width = width, height = height, device = svglite::svglite)
+    if (svg) {
+      ggplot2::ggsave(paste0(stem, ".svg"), p, width = width, height = height, device = svglite::svglite)
+    }
   }
   invisible(name)
 }
