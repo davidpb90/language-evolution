@@ -1,0 +1,43 @@
+source,language,lang,kernel_types,r_types,r_tokens,r_kink,n_years
+2015 report,English,eng,1958,0.85,0.745,0.767,
+2015 report,German,ger,2230,0.612,0.605,0.753,
+2015 report,Russian,rus,2528,0.762,0.706,0.711,
+2015 report,Spanish,spa,1695,0.49,0.377,0.537,
+2015 report,French,fre,2218,0.225,0.112,0.26,
+2015 report,Italian,ita,2685,0.708,0.648,0.724,
+2015 result files (FinalData),English,eng,,0.849731,0.744871,0.767038,208
+2015 result files (FinalData),German,ger,,-0.505402,-0.533598,0.572159,208
+2015 result files (FinalData),Russian,rus,,0.289241,0.281718,0.326607,193
+2015 result files (FinalData),Spanish,spa,,0.490193,0.377193,0.53717,208
+2015 result files (FinalData),French,fre,,0.224805,0.111777,0.259922,208
+2015 result files (FinalData),Italian,ita,,0.677614,0.605693,0.668097,207
+"2015 result files, outliers dropped",English,eng,,0.849731,0.744871,0.767038,208
+"2015 result files, outliers dropped",German,ger,,0.612117,0.605416,0.753265,174
+"2015 result files, outliers dropped",Russian,rus,,0.762698,0.706007,0.711286,188
+"2015 result files, outliers dropped",Spanish,spa,,0.490193,0.377193,0.53717,208
+"2015 result files, outliers dropped",French,fre,,0.224805,0.111777,0.259922,208
+"2015 result files, outliers dropped",Italian,ita,,0.708415,0.648185,0.724176,202
+"2012 re-run, code2015 filter, 1800-2007",English,eng,2108.71,0.712099,0.631908,0.703269,208
+"2012 re-run, code2015 filter, 1800-2007",French,fre,2250.5,0.231624,0.116517,0.295939,208
+"2012 re-run, code2015 filter, 1800-2007",German,ger,8078.55,-0.407258,-0.415176,0.549177,208
+"2012 re-run, code2015 filter, 1800-2007",Italian,ita,2750,0.69369,0.621862,0.67627,207
+"2012 re-run, code2015 filter, 1800-2007",Russian,rus,3975.01,0.784677,0.754657,0.744076,193
+"2012 re-run, code2015 filter, 1800-2007",Spanish,spa,1752.17,0.489063,0.381858,0.516124,208
+"2012 re-run, report filter, 1800-2007",English,eng,2103.93,0.718047,0.63251,0.705169,208
+"2012 re-run, report filter, 1800-2007",French,fre,2145.68,0.287704,0.108151,0.292154,208
+"2012 re-run, report filter, 1800-2007",German,ger,17918.6,-0.450254,-0.420329,0.571999,208
+"2012 re-run, report filter, 1800-2007",Italian,ita,2905.91,0.661606,0.588259,0.67936,208
+"2012 re-run, report filter, 1800-2007",Russian,rus,4532.28,0.888695,0.874042,0.865914,208
+"2012 re-run, report filter, 1800-2007",Spanish,spa,1881.25,0.467831,0.381584,0.529986,208
+"2020 re-run, code2015 filter, 1800-2019",English,eng,2283.68,0.601557,0.504065,0.692698,220
+"2020 re-run, code2015 filter, 1800-2019",French,fre,3049.14,0.086069,-0.197019,0.11843,220
+"2020 re-run, code2015 filter, 1800-2019",German,ger,11285.2,-0.357853,-0.268505,0.252834,220
+"2020 re-run, code2015 filter, 1800-2019",Italian,ita,3558.92,0.485673,0.410572,0.504084,220
+"2020 re-run, code2015 filter, 1800-2019",Russian,rus,3761.25,0.501932,0.339894,0.480281,220
+"2020 re-run, code2015 filter, 1800-2019",Spanish,spa,2329.04,0.694454,0.58665,0.665469,220
+"2020 re-run, report filter, 1800-2019",English,eng,1762.35,0.767571,0.674371,0.789365,220
+"2020 re-run, report filter, 1800-2019",French,fre,2500.9,0.105792,-0.21759,0.0132154,220
+"2020 re-run, report filter, 1800-2019",German,ger,17490.4,-0.318808,-0.19034,0.403359,220
+"2020 re-run, report filter, 1800-2019",Italian,ita,3077.97,0.580381,0.436981,0.500895,220
+"2020 re-run, report filter, 1800-2019",Russian,rus,3561.8,0.56271,0.367083,0.628436,220
+"2020 re-run, report filter, 1800-2019",Spanish,spa,2044.33,0.555489,0.464897,0.607285,220
